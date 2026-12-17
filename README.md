@@ -48,3 +48,14 @@ Changing the password signs everyone out.
 ```sh
 npx wrangler dev
 ```
+
+## RSVP Google Sheet setup
+
+The RSVP page ([public/rsvp.html](public/rsvp.html)) posts to `/api/rsvp/lookup` and
+`/api/rsvp/submit` in [src/worker.js](src/worker.js), which forwards requests to a Google
+Apps Script Web App attached to the couple's Google Sheet.
+
+1. Follow the setup instructions at the top of [docs/rsvp-apps-script.js](docs/rsvp-apps-script.js).
+2. Add two secrets in Cloudflare (**Workers & Pages → two-hearts-one-sanon → Settings → Variables and Secrets**), and in `.dev.vars` for local testing:
+   - `RSVP_SHEET_URL` — your Apps Script Web App `/exec` URL
+   - `RSVP_SHEET_SECRET` — the matching `SHARED_SECRET` string from the Apps Script

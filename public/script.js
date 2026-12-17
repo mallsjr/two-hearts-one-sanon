@@ -152,3 +152,409 @@ if (menuToggle && navigation) {
     }
   });
 }
+
+initRsvpForm();
+
+function initRsvpForm() {
+  const lookupForm = document.querySelector("#rsvp-lookup-form");
+  const detailsForm = document.querySelector("#rsvp-details-form");
+  const confirmation = document.querySelector("#rsvp-confirmation");
+
+  if (
+    !(lookupForm instanceof HTMLFormElement) ||
+    !(detailsForm instanceof HTMLFormElement) ||
+    !(confirmation instanceof HTMLElement)
+  ) {
+    return;
+  }
+
+  const nameInput = document.querySelector("#rsvp-name");
+  const emailInput = document.querySelector("#rsvp-email");
+  const phoneInput = document.querySelector("#rsvp-phone");
+  const lookupButton = document.querySelector("#lookup-submit");
+  const lookupError = document.querySelector("#lookup-error");
+
+  const guestGreeting = document.querySelector("#guest-greeting");
+  const guestPartySummary = document.querySelector("#guest-party-summary");
+  const existingRsvpNote = document.querySelector("#existing-rsvp-note");
+  const plusOneSection = document.querySelector("#plus-one-section");
+  const plusOneNamesLabel = document.querySelector("#plus-one-names-label");
+  const plusOneNamesValue = document.querySelector("#plus-one-names-value");
+  const allAttendingLegend = document.querySelector("#all-attending-legend");
+  const allAttendingYesLabel = document.querySelector("#all-attending-yes-label");
+  const submitError = document.querySelector("#submit-error");
+  const submitButton = document.querySelector("#rsvp-submit");
+  const changeGuestButton = document.querySelector("#rsvp-change-guest");
+
+  const confirmationEyebrow = document.querySelector("#confirmation-eyebrow");
+  const confirmationTitle = document.querySelector("#confirmation-title");
+  const confirmationSummary = document.querySelector("#confirmation-summary");
+  const editAgainButton = document.querySelector("#rsvp-edit-again");
+
+  let matchedGuest = null;
+
+  function showError(element, message) {
+    if (!element) return;
+    element.textContent = message;
+    element.hidden = !message;
+  }
+
+  function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  function isValidPhone(phone) {
+    return phone.replace(/\D/g, "").length >= 7;
+  }
+
+  function normalizeForCompare(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function getPlusOneNames(guest) {
+    const primaryKey = normalizeForCompare(guest.guestName);
+    return (guest.partyMembers || []).filter(
+      (member) => normalizeForCompare(member) !== primaryKey,
+    );
+  }
+
+  function buildAttendeeNames(guest, attending, allAttending) {
+    if (!attending) return [];
+    if (guest.maxGuests <= 1 || !allAttending) {
+      return [guest.guestName];
+    }
+
+    const plusOnes = getPlusOneNames(guest);
+    const names = [guest.guestName, ...plusOnes];
+    while (names.length < guest.maxGuests) {
+      names.push(guest.maxGuests === 2 ? "Plus-one" : `Guest ${names.length + 1}`);
+    }
+    return names.slice(0, guest.maxGuests);
+  }
+
+  function getRadioValue(name) {
+    const checked = detailsForm.querySelector(`input[name="${name}"]:checked`);
+    return checked instanceof HTMLInputElement ? checked.value : "";
+  }
+
+  function setRadioValue(name, value) {
+    const radios = detailsForm.querySelectorAll(`input[name="${name}"]`);
+    radios.forEach((radio) => {
+      if (radio instanceof HTMLInputElement) {
+        radio.checked = radio.value === value;
+      }
+    });
+  }
+
+  function syncPlusOneVisibility() {
+    if (!matchedGuest || !plusOneSection) return;
+
+    const attending = getRadioValue("attending");
+    if (attending !== "yes" || matchedGuest.maxGuests <= 1) {
+      plusOneSection.hidden = true;
+      return;
+    }
+
+    plusOneSection.hidden = false;
+    const plusOnes = getPlusOneNames(matchedGuest);
+    const extraSeats = matchedGuest.maxGuests - 1;
+
+    if (plusOnes.length > 0) {
+      if (plusOneNamesLabel) {
+        plusOneNamesLabel.textContent =
+          plusOnes.length === 1 ? "Plus-one on your invitation" : "Plus-ones on your invitation";
+      }
+      if (plusOneNamesValue) {
+        plusOneNamesValue.textContent = plusOnes.join(", ");
+      }
+      if (allAttendingLegend) {
+        allAttendingLegend.textContent =
+          plusOnes.length === 1
+            ? `Will ${plusOnes[0]} be attending with you?`
+            : "Will all of your plus-ones be attending with you?";
+      }
+      if (allAttendingYesLabel) {
+        allAttendingYesLabel.textContent =
+          plusOnes.length === 1 ? "Yes, they will attend" : "Yes, all will attend";
+      }
+    } else {
+      if (plusOneNamesLabel) {
+        plusOneNamesLabel.textContent = "Plus-one seats on your invitation";
+      }
+      if (plusOneNamesValue) {
+        plusOneNamesValue.textContent =
+          extraSeats === 1 ? "1 additional guest" : `${extraSeats} additional guests`;
+      }
+      if (allAttendingLegend) {
+        allAttendingLegend.textContent =
+          extraSeats === 1
+            ? "Will your plus-one be attending with you?"
+            : "Will all of your plus-ones be attending with you?";
+      }
+      if (allAttendingYesLabel) {
+        allAttendingYesLabel.textContent =
+          extraSeats === 1 ? "Yes, they will attend" : "Yes, all will attend";
+      }
+    }
+  }
+
+  function openDetailsForGuest(guest) {
+    matchedGuest = guest;
+    if (nameInput instanceof HTMLInputElement) nameInput.readOnly = true;
+    if (lookupButton instanceof HTMLButtonElement) lookupButton.hidden = true;
+
+    if (guestGreeting) {
+      guestGreeting.textContent = `Welcome, ${guest.guestName}`;
+    }
+
+    const plusOnes = getPlusOneNames(guest);
+    if (guestPartySummary) {
+      if (plusOnes.length > 0) {
+        guestPartySummary.textContent = `Party size: ${guest.maxGuests} (with ${plusOnes.join(", ")})`;
+      } else if (guest.maxGuests > 1) {
+        guestPartySummary.textContent = `Your invitation includes up to ${guest.maxGuests} guests.`;
+      } else {
+        guestPartySummary.textContent = "Your invitation reserves 1 seat.";
+      }
+    }
+
+    const existing = guest.existingRsvp;
+    if (existingRsvpNote) {
+      existingRsvpNote.hidden = !existing;
+    }
+    if (submitButton instanceof HTMLButtonElement) {
+      submitButton.textContent = existing ? "Update RSVP" : "Save RSVP";
+    }
+
+    setRadioValue("attending", existing ? (existing.attending ? "yes" : "no") : "");
+    setRadioValue(
+      "allAttending",
+      existing && existing.attending && guest.maxGuests > 1
+        ? (existing.allAttending ? "yes" : "no")
+        : "",
+    );
+
+    syncPlusOneVisibility();
+
+    showError(lookupError, "");
+    showError(submitError, "");
+    confirmation.hidden = true;
+    lookupForm.hidden = false;
+    detailsForm.hidden = false;
+  }
+
+  lookupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (
+      !(nameInput instanceof HTMLInputElement) ||
+      !(emailInput instanceof HTMLInputElement) ||
+      !(phoneInput instanceof HTMLInputElement) ||
+      !(lookupButton instanceof HTMLButtonElement)
+    ) {
+      return;
+    }
+
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const phone = phoneInput.value.trim();
+
+    if (!name) {
+      showError(lookupError, "Please enter your full name.");
+      nameInput.focus();
+      return;
+    }
+    if (!isValidEmail(email)) {
+      showError(lookupError, "Please enter a valid email address.");
+      emailInput.focus();
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      showError(lookupError, "Please enter a valid phone number.");
+      phoneInput.focus();
+      return;
+    }
+
+    showError(lookupError, "");
+    lookupButton.disabled = true;
+    const originalLabel = lookupButton.textContent;
+    lookupButton.textContent = "Checking guest list…";
+
+    try {
+      const response = await fetch("/api/rsvp/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok === false) {
+        showError(lookupError, data.error || "Unable to look up your invitation right now.");
+        return;
+      }
+
+      if (!data.found || !data.guest) {
+        showError(
+          lookupError,
+          "We couldn't find that name on our guest list. Please check the spelling or reach out to Robenson or Merline.",
+        );
+        return;
+      }
+
+      openDetailsForGuest(data.guest);
+    } catch {
+      showError(lookupError, "Network error while checking your invitation. Please try again.");
+    } finally {
+      lookupButton.disabled = false;
+      lookupButton.textContent = originalLabel;
+    }
+  });
+
+  detailsForm.addEventListener("change", (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement &&
+      (target.name === "attending" || target.name === "allAttending")
+    ) {
+      syncPlusOneVisibility();
+    }
+  });
+
+  detailsForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (
+      !matchedGuest ||
+      !(nameInput instanceof HTMLInputElement) ||
+      !(emailInput instanceof HTMLInputElement) ||
+      !(phoneInput instanceof HTMLInputElement) ||
+      !(submitButton instanceof HTMLButtonElement)
+    ) {
+      return;
+    }
+
+    const email = emailInput.value.trim();
+    const phone = phoneInput.value.trim();
+    if (!isValidEmail(email)) {
+      showError(submitError, "Please enter a valid email address above.");
+      emailInput.focus();
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      showError(submitError, "Please enter a valid phone number above.");
+      phoneInput.focus();
+      return;
+    }
+
+    const attendingValue = getRadioValue("attending");
+    if (!attendingValue) {
+      showError(submitError, "Please select whether you will be joining us.");
+      return;
+    }
+
+    const attending = attendingValue === "yes";
+    let allAttending = attending;
+
+    if (attending && matchedGuest.maxGuests > 1) {
+      const allValue = getRadioValue("allAttending");
+      if (!allValue) {
+        showError(submitError, "Please let us know whether your plus-one(s) will attend.");
+        return;
+      }
+      allAttending = allValue === "yes";
+    }
+
+    const attendeeNames = buildAttendeeNames(matchedGuest, attending, allAttending);
+
+    showError(submitError, "");
+    submitButton.disabled = true;
+    const originalLabel = submitButton.textContent;
+    submitButton.textContent = "Saving…";
+
+    try {
+      const response = await fetch("/api/rsvp/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          guestKey: matchedGuest.key,
+          submittedName: nameInput.value.trim(),
+          email,
+          phone,
+          attending,
+          allAttending,
+          attendeeNames,
+          notes: "",
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        showError(submitError, data.error || "Unable to save your RSVP right now.");
+        return;
+      }
+
+      matchedGuest.existingRsvp = {
+        submittedName: nameInput.value.trim(),
+        email,
+        phone,
+        attending,
+        allAttending,
+        attendeeCount: attendeeNames.length,
+        attendeeNames,
+        notes: "",
+      };
+
+      if (confirmationEyebrow) {
+        confirmationEyebrow.textContent = data.updated ? "RSVP updated" : "RSVP saved";
+      }
+      if (confirmationTitle) {
+        confirmationTitle.textContent = attending
+          ? `We can't wait to celebrate with you, ${matchedGuest.guestName}!`
+          : `Thank you for letting us know, ${matchedGuest.guestName}.`;
+      }
+      if (confirmationSummary) {
+        confirmationSummary.textContent = attending
+          ? `Recorded ${attendeeNames.length} attending guest${attendeeNames.length === 1 ? "" : "s"} (${attendeeNames.join(", ")}). Confirmation details are on file for ${email}.`
+          : "We have recorded that your party is unable to attend and will miss celebrating with you.";
+      }
+
+      lookupForm.hidden = true;
+      detailsForm.hidden = true;
+      confirmation.hidden = false;
+    } catch {
+      showError(submitError, "Network error while saving your RSVP. Please try again.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalLabel;
+    }
+  });
+
+  if (changeGuestButton instanceof HTMLButtonElement) {
+    changeGuestButton.addEventListener("click", () => {
+      matchedGuest = null;
+      if (nameInput instanceof HTMLInputElement) {
+        nameInput.readOnly = false;
+        nameInput.focus();
+      }
+      if (lookupButton instanceof HTMLButtonElement) {
+        lookupButton.hidden = false;
+      }
+      detailsForm.hidden = true;
+      confirmation.hidden = true;
+      showError(lookupError, "");
+      showError(submitError, "");
+    });
+  }
+
+  if (editAgainButton instanceof HTMLButtonElement) {
+    editAgainButton.addEventListener("click", () => {
+      if (matchedGuest) {
+        openDetailsForGuest(matchedGuest);
+      }
+    });
+  }
+}

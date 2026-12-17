@@ -9,8 +9,8 @@
       content="Please RSVP to celebrate the wedding of Robenson and Merline on May 29, 2027."
     >
     <title>RSVP — Robenson &amp; Merline</title>
-    <link rel="stylesheet" href="/styles.css?v=moonlit-rsvp-2">
-    <script src="/script.js?v=moonlit-rsvp-1" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=moonlit-rsvp-4">
+    <script src="/script.js?v=moonlit-rsvp-4" defer></script>
   </head>
   <body>
     <canvas class="sparkle-canvas" aria-hidden="true"></canvas>
@@ -49,29 +49,114 @@
           <p class="eyebrow">A note for our guests</p>
           <h2 id="rsvp-form-title">Your presence would mean so much.</h2>
           <p class="section-copy">
-            Please reply using the form below. We look forward to celebrating together.
+            Enter your name, email, and phone number to find your invitation and confirm your party.
           </p>
-          <iframe
-            class="rsvp-form-embed"
-            data-tally-src="https://tally.so/embed/NqqyJG?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
-            loading="lazy"
-            width="100%"
-            height="540"
-            frameborder="0"
-            marginheight="0"
-            marginwidth="0"
-            title="Wedding RSVP"
-          ></iframe>
-          <script>
-            var d=document,w="https://tally.so/widgets/embed.js",v=function(){"undefined"!=typeof Tally?Tally.loadEmbeds():d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach((function(e){e.src=e.dataset.tallySrc}))};if("undefined"!=typeof Tally)v();else if(d.querySelector('script[src="'+w+'"]')==null){var s=d.createElement("script");s.src=w,s.onload=v,s.onerror=v,d.body.appendChild(s);}
-          </script>
+
+          <form class="rsvp-lookup-form" id="rsvp-lookup-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field form-field-full">
+                <label for="rsvp-name">Full name</label>
+                <input
+                  id="rsvp-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="As written on your invitation"
+                  required
+                >
+              </div>
+              <div class="form-field">
+                <label for="rsvp-email">Email address</label>
+                <input
+                  id="rsvp-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  required
+                >
+              </div>
+              <div class="form-field">
+                <label for="rsvp-phone">Phone number</label>
+                <input
+                  id="rsvp-phone"
+                  name="phone"
+                  type="tel"
+                  autocomplete="tel"
+                  placeholder="(555) 123-4567"
+                  required
+                >
+              </div>
+            </div>
+            <p class="form-status is-error" id="lookup-error" role="alert" hidden></p>
+            <button class="rsvp-button" id="lookup-submit" type="submit">Find my invitation</button>
+          </form>
+
+          <form class="rsvp-details-form" id="rsvp-details-form" hidden novalidate>
+            <div class="rsvp-guest-banner">
+              <p class="eyebrow" id="guest-party-eyebrow">Invitation found</p>
+              <h3 id="guest-greeting"></h3>
+              <p class="section-copy" id="guest-party-summary"></p>
+              <p class="rsvp-existing-note" id="existing-rsvp-note" hidden>
+                We found your previous response. Any changes below will update your RSVP.
+              </p>
+            </div>
+
+            <fieldset class="form-fieldset">
+              <legend>Will you be joining us?</legend>
+              <div class="choice-row">
+                <label class="choice-card">
+                  <input type="radio" name="attending" value="yes" required>
+                  <span>Joyfully accepts</span>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="attending" value="no" required>
+                  <span>Regretfully declines</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="plus-one-section" id="plus-one-section" hidden>
+              <div class="plus-one-names-box" id="plus-one-names-box">
+                <p class="plus-one-names-label" id="plus-one-names-label">Plus-one(s) on your invitation</p>
+                <p class="plus-one-names-value" id="plus-one-names-value"></p>
+              </div>
+              <fieldset class="form-fieldset" id="all-attending-fieldset">
+                <legend id="all-attending-legend">Will your plus-one(s) be attending with you?</legend>
+                <div class="choice-row">
+                  <label class="choice-card">
+                    <input type="radio" name="allAttending" value="yes">
+                    <span id="all-attending-yes-label">Yes, they will attend</span>
+                  </label>
+                  <label class="choice-card">
+                    <input type="radio" name="allAttending" value="no">
+                    <span id="all-attending-no-label">No, just me</span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+
+            <p class="form-status is-error" id="submit-error" role="alert" hidden></p>
+
+            <div class="rsvp-actions">
+              <button class="rsvp-button" id="rsvp-submit" type="submit">Save RSVP</button>
+              <button class="rsvp-button-secondary" id="rsvp-change-guest" type="button">
+                Use a different name
+              </button>
+            </div>
+          </form>
+
+          <div class="rsvp-confirmation" id="rsvp-confirmation" hidden>
+            <p class="eyebrow" id="confirmation-eyebrow">RSVP saved</p>
+            <h3 id="confirmation-title">Thank you!</h3>
+            <p class="section-copy" id="confirmation-summary"></p>
+            <button class="rsvp-button-secondary" id="rsvp-edit-again" type="button">
+              Update my RSVP
+            </button>
+          </div>
+
           <p class="form-help">
-            Having trouble with the form?
-            <a
-              href="https://tally.so/r/NqqyJG"
-              target="_blank"
-              rel="noopener noreferrer"
-            >Open it in Tally</a>.
+            Need help finding your invitation? Reach out to Robenson or Merline directly.
           </p>
         </div>
       </section>

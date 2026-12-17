@@ -10,6 +10,8 @@
 
 const COOKIE_NAME = "rm_unlocked";
 const UNLOCK_PATH = "/__unlock";
+const RSVP_LOOKUP_PATH = "/api/rsvp/lookup";
+const RSVP_SUBMIT_PATH = "/api/rsvp/submit";
 const SESSION_MAX_AGE_SECONDS = 2 * 60 * 60;
 
 export default {
@@ -32,6 +34,28 @@ async function handleRequest(request, env) {
 
   if (url.pathname === UNLOCK_PATH && request.method === "POST") {
     return handleUnlock(request, password);
+  }
+
+  if (url.pathname === RSVP_LOOKUP_PATH || url.pathname === RSVP_SUBMIT_PATH) {
+    if (request.method !== "POST") {
+      return jsonResponse({ ok: false, error: "Method not allowed." }, 405);
+    }
+
+    if (!(await hasValidSession(request, password))) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Your session expired. Please refresh the page and re-enter the site password.",
+        },
+        401,
+      );
+    }
+
+    if (url.pathname === RSVP_LOOKUP_PATH) {
+      return handleRsvpLookup(request, env);
+    }
+
+    return handleRsvpSubmit(request, env);
   }
 
   if (await hasValidSession(request, password)) {
@@ -132,6 +156,180 @@ function escapeHtml(text) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+async function handleRsvpLookup(request, env) {
+  const body = await readJsonBody(request);
+  if (!body) {
+    return jsonResponse({ ok: false, error: "Invalid request body." }, 400);
+  }
+
+  const name = String(body.name || "").trim();
+  const email = String(body.email || "").trim();
+  const phone = String(body.phone || "").trim();
+
+  if (!name) {
+    return jsonResponse({ ok: false, error: "Please enter your full name." }, 400);
+  }
+  if (!isValidEmail(email)) {
+    return jsonResponse({ ok: false, error: "Please enter a valid email address." }, 400);
+  }
+  if (!isValidPhone(phone)) {
+    return jsonResponse({ ok: false, error: "Please enter a valid phone number." }, 400);
+  }
+
+  const result = await callSheetBackend(env, {
+    action: "lookup",
+    name,
+  });
+
+  if (!result.ok) {
+    return jsonResponse({ ok: false, error: result.error }, result.status);
+  }
+
+  return jsonResponse(result.data, 200);
+}
+
+async function handleRsvpSubmit(request, env) {
+  const body = await readJsonBody(request);
+  if (!body) {
+    return jsonResponse({ ok: false, error: "Invalid request body." }, 400);
+  }
+
+  const guestKey = String(body.guestKey || "").trim();
+  const submittedName = String(body.submittedName || "").trim();
+  const email = String(body.email || "").trim();
+  const phone = String(body.phone || "").trim();
+  const attending = Boolean(body.attending);
+  const allAttending = Boolean(body.allAttending);
+  const notes = String(body.notes || "").trim().slice(0, 1000);
+  const attendeeNames = Array.isArray(body.attendeeNames)
+    ? body.attendeeNames.map((entry) => String(entry || "").trim()).filter(Boolean).slice(0, 20)
+    : [];
+
+  if (!guestKey || !submittedName) {
+    return jsonResponse({ ok: false, error: "Please look up your invitation first." }, 400);
+  }
+  if (!isValidEmail(email)) {
+    return jsonResponse({ ok: false, error: "Please enter a valid email address." }, 400);
+  }
+  if (!isValidPhone(phone)) {
+    return jsonResponse({ ok: false, error: "Please enter a valid phone number." }, 400);
+  }
+  if (attending && attendeeNames.length === 0) {
+    return jsonResponse(
+      { ok: false, error: "Please list the name of at least one attending guest." },
+      400,
+    );
+  }
+
+  const result = await callSheetBackend(env, {
+    action: "submit",
+    guestKey,
+    submittedName,
+    email,
+    phone,
+    attending,
+    allAttending,
+    attendeeNames: attending ? attendeeNames : [],
+    notes,
+  });
+
+  if (!result.ok) {
+    return jsonResponse({ ok: false, error: result.error }, result.status);
+  }
+
+  if (!result.data.ok) {
+    return jsonResponse({ ok: false, error: result.data.error || "Unable to save RSVP." }, 400);
+  }
+
+  return jsonResponse(result.data, 200);
+}
+
+async function callSheetBackend(env, payload) {
+  const sheetUrl = (env.RSVP_SHEET_URL || "").trim();
+  const sheetSecret = (env.RSVP_SHEET_SECRET || "").trim();
+
+  if (!sheetUrl || !sheetSecret) {
+    return {
+      ok: false,
+      status: 503,
+      error: "RSVP service is not configured yet. Please try again later.",
+    };
+  }
+
+  try {
+    const response = await fetch(sheetUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, secret: sheetSecret }),
+      redirect: "follow",
+    });
+
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return {
+        ok: false,
+        status: 502,
+        error: "Unable to read response from the RSVP sheet. Check the Apps Script deployment.",
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: 502,
+        error: data.error || "The RSVP sheet returned an error.",
+      };
+    }
+
+    if (data && data.ok === false && data.error === "Unauthorized") {
+      return {
+        ok: false,
+        status: 502,
+        error: "RSVP sheet authorization failed.",
+      };
+    }
+
+    return { ok: true, status: 200, data };
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: "Could not reach the RSVP sheet right now. Please try again in a moment.",
+    };
+  }
+}
+
+async function readJsonBody(request) {
+  try {
+    const parsed = await request.json();
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidPhone(phone) {
+  return phone.replace(/\D/g, "").length >= 7;
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
 }
 
 function passwordPage({ returnTo, showError }) {

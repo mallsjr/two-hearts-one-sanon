@@ -430,14 +430,236 @@ a:focus-visible {
   margin-top: 14px;
 }
 
-.rsvp-form-embed {
-  display: block;
+.rsvp-lookup-form,
+.rsvp-details-form {
+  max-width: 560px;
+  margin: 34px auto 0;
+  text-align: left;
+}
+
+.rsvp-details-form {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(221, 200, 142, 0.2);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.form-grid .form-field {
+  margin-top: 0;
+}
+
+.form-field-full {
+  grid-column: 1 / -1;
+}
+
+.form-field label,
+.form-fieldset legend,
+.attendee-names-heading {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
   width: 100%;
-  max-width: 640px;
-  min-height: 540px;
-  height: 540px;
-  margin-top: 34px;
+  padding: 13px 15px;
+  border: 1px solid rgba(238, 233, 219, 0.24);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.form-field input[readonly] {
+  border-color: rgba(221, 200, 142, 0.25);
+  color: var(--muted);
+  cursor: default;
+}
+
+.form-field input:focus-visible,
+.form-field select:focus-visible,
+.form-field textarea:focus-visible,
+.rsvp-button:focus-visible,
+.rsvp-button-secondary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.form-fieldset {
+  margin: 22px 0 0;
+  padding: 0;
   border: 0;
+}
+
+.form-fieldset legend {
+  margin-bottom: 10px;
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.choice-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid rgba(238, 233, 219, 0.24);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 15px;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.choice-card:has(input:checked) {
+  border-color: var(--accent);
+  background: rgba(221, 200, 142, 0.1);
+}
+
+.choice-card input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+.rsvp-guest-banner {
+  padding: 20px;
+  border: 1px solid rgba(221, 200, 142, 0.24);
+  background: var(--paper);
+  text-align: center;
+}
+
+.rsvp-guest-banner h3,
+.rsvp-confirmation h3 {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 400;
+}
+
+.rsvp-guest-banner .section-copy,
+.rsvp-confirmation .section-copy {
+  margin-top: 10px;
+}
+
+.rsvp-existing-note {
+  margin: 12px 0 0;
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.plus-one-section {
+  margin-top: 22px;
+}
+
+.plus-one-names-box {
+  padding: 16px 18px;
+  border: 1px solid rgba(221, 200, 142, 0.2);
+  background: var(--paper);
+}
+
+.plus-one-names-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.plus-one-names-value {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.form-status {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.form-status.is-error {
+  color: #f0b4a4;
+}
+
+.rsvp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.rsvp-button,
+.rsvp-button-secondary {
+  padding: 14px 22px;
+  border: 1px solid var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.rsvp-button {
+  width: 100%;
+  margin-top: 22px;
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.rsvp-actions .rsvp-button {
+  flex: 1 1 220px;
+  width: auto;
+  margin-top: 0;
+}
+
+.rsvp-button-secondary {
+  flex: 1 1 180px;
+  background: transparent;
+  color: var(--accent);
+}
+
+.rsvp-button:disabled,
+.rsvp-button-secondary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.rsvp-confirmation {
+  max-width: 560px;
+  margin: 34px auto 0;
+  padding: 28px 24px;
+  border: 1px solid rgba(221, 200, 142, 0.28);
+  background: var(--paper);
+}
+
+.rsvp-confirmation .rsvp-button-secondary {
+  margin-top: 22px;
 }
 
 .form-help {
@@ -614,8 +836,13 @@ a:focus-visible {
     padding: 32px 20px;
   }
 
-  .rsvp-form-embed {
-    height: 1280px;
+  .form-grid,
+  .choice-row {
+    grid-template-columns: 1fr;
+  }
+
+  .rsvp-actions {
+    flex-direction: column;
   }
   .site-footer {
     min-height: 90px;
